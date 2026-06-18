@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bookmark Editor Pro</title>
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <img src="icons/icon48.png" alt="icon" class="header-logo">
+      <h1 class="header-title">Bookmark Editor Pro</h1>
+    </div>
+    <div class="header-center">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" id="searchInput" placeholder="搜索书签..." autocomplete="off">
+        <button id="searchClear" class="search-clear" title="清除搜索">&times;</button>
+      </div>
+    </div>
+    <div class="header-right">
+      <button id="btnAddBookmark" class="btn btn-primary" title="新建书签">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        <span>书签</span>
+      </button>
+      <button id="btnAddFolder" class="btn btn-secondary" title="新建文件夹">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><path d="M12 11v6M9 14h6"/></svg>
+        <span>文件夹</span>
+      </button>
+      <div class="divider"></div>
+      <button id="btnExport" class="btn btn-icon" title="导出当前文件夹为 CSV">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button id="btnImport" class="btn btn-icon" title="从 CSV 导入到当前文件夹">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </button>
+      <input type="file" id="csvFileInput" accept=".csv" hidden>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <div class="main">
+    <!-- Sidebar: Folder Tree -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <span class="sidebar-title">文件夹</span>
+        <span class="sidebar-count" id="folderCount"></span>
+      </div>
+      <div class="folder-tree" id="folderTree"></div>
+    </aside>
+
+    <!-- Resize Handle -->
+    <div class="resize-handle" id="resizeHandle"></div>
+
+    <!-- Content: Bookmark List -->
+    <main class="content" id="content">
+      <div class="content-header">
+        <div class="breadcrumb" id="breadcrumb"></div>
+        <div class="content-info" id="contentInfo"></div>
+      </div>
+      <div class="bookmark-list" id="bookmarkList"></div>
+      <div class="empty-state" id="emptyState" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="64" height="64">
+          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+        </svg>
+        <p>此文件夹为空</p>
+        <span>点击上方按钮添加书签或文件夹</span>
+      </div>
+      <div class="search-results" id="searchResults" style="display:none;">
+        <div class="search-results-header" id="searchResultsHeader"></div>
+        <div class="bookmark-list" id="searchResultList"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal: Add/Edit Bookmark -->
+  <div class="modal-overlay" id="bookmarkModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="bookmarkModalTitle">新建书签</h3>
+        <button class="modal-close" data-close="bookmarkModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="bmTitle">标题</label>
+          <input type="text" id="bmTitle" placeholder="输入书签标题">
+        </div>
+        <div class="form-group">
+          <label for="bmUrl">网址</label>
+          <input type="url" id="bmUrl" placeholder="https://example.com">
+        </div>
+        <div class="form-group">
+          <label for="bmFolder">所在文件夹</label>
+          <select id="bmFolder"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="bookmarkModal">取消</button>
+        <button class="btn btn-primary" id="bmSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Folder -->
+  <div class="modal-overlay" id="folderModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="folderModalTitle">新建文件夹</h3>
+        <button class="modal-close" data-close="folderModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="fmTitle">文件夹名称</label>
+          <input type="text" id="fmTitle" placeholder="输入文件夹名称">
+        </div>
+        <div class="form-group">
+          <label for="fmParent">父文件夹</label>
+          <select id="fmParent"></select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="folderModal">取消</button>
+        <button class="btn btn-primary" id="fmSave">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>确认删除</h3>
+        <button class="modal-close" data-close="deleteModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteMessage">确定要删除此项目吗？此操作无法撤销。</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close="deleteModal">取消</button>
+        <button class="btn btn-danger" id="confirmDelete">删除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="editor.js"></script>
+</body>
+</html>
